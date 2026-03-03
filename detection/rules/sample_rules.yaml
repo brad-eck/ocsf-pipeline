@@ -1,55 +1,56 @@
 # Detection rules — Phase 2
-# Each rule will match against normalized OCSF event fields.
+# Each rule matches against normalized OCSF event fields.
 #
-# Planned schema:
+# Schema:
 #   id:          unique rule identifier
 #   name:        human-readable rule name
 #   description: what the rule detects
 #   severity:    Low | Medium | High | Critical
-#   ocsf_class:  class_uid(s) this rule applies to
-#   conditions:  field matchers (AND logic within a block, OR across blocks)
-#   tags:        MITRE ATT&CK or custom labels
-#
-# Example (inactive until Phase 2 engine is implemented):
-#
-# - id: CT-001
-#   name: Root Account Console Login
-#   description: Detects any AWS Console login using the root account.
-#   severity: High
-#   ocsf_class: [3002]
-#   conditions:
-#     - field: actor.user.type_id
-#       op: eq
-#       value: 2
-#     - field: activity_id
-#       op: eq
-#       value: 1
-#   tags: [T1078.004, initial-access]
-#
-# - id: CT-002
-#   name: Console Login Without MFA
-#   description: Detects successful console logins where MFA was not used.
-#   severity: Medium
-#   ocsf_class: [3002]
-#   conditions:
-#     - field: is_mfa
-#       op: eq
-#       value: false
-#     - field: status_id
-#       op: eq
-#       value: 1
-#   tags: [T1078, defense-evasion]
-#
-# - id: CT-003
-#   name: CloudTrail Logging Disabled
-#   description: Detects StopLogging API call against CloudTrail.
-#   severity: High
-#   ocsf_class: [6003]
-#   conditions:
-#     - field: api.operation
-#       op: eq
-#       value: StopLogging
-#     - field: api.service.name
-#       op: eq
-#       value: cloudtrail.amazonaws.com
-#   tags: [T1562.008, defense-evasion]
+#   ocsf_class:  class_uid(s) this rule applies to (omit to match all classes)
+#   conditions:  field matchers — AND logic within a rule, rules are OR'd
+#     - field:   dot-notation path into the OCSF event
+#       op:      eq | neq | contains | startswith | in | exists
+#       value:   value to compare against
+#   tags:        MITRE ATT&CK IDs or custom labels
+
+- id: CT-001
+  name: Root Account Console Login
+  description: Detects any AWS Console login using the root account.
+  severity: High
+  ocsf_class: [3002]
+  conditions:
+    - field: actor.user.type_id
+      op: eq
+      value: 2
+    - field: activity_id
+      op: eq
+      value: 1
+  tags: [T1078.004, initial-access]
+
+- id: CT-002
+  name: Console Login Without MFA
+  description: Detects successful console logins where MFA was not used.
+  severity: Medium
+  ocsf_class: [3002]
+  conditions:
+    - field: is_mfa
+      op: eq
+      value: false
+    - field: status_id
+      op: eq
+      value: 1
+  tags: [T1078, defense-evasion]
+
+- id: CT-003
+  name: CloudTrail Logging Disabled
+  description: Detects StopLogging API call against CloudTrail.
+  severity: High
+  ocsf_class: [6003]
+  conditions:
+    - field: api.operation
+      op: eq
+      value: StopLogging
+    - field: api.service.name
+      op: eq
+      value: cloudtrail.amazonaws.com
+  tags: [T1562.008, defense-evasion]
