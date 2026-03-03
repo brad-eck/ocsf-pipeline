@@ -41,9 +41,9 @@ defines a common schema for security telemetry. Normalizing to OCSF means
 detection rules, queries, and dashboards can be written once and applied to
 data from any source.
 
-**Current status: Phase 1 complete.**
-Ingestion and OCSF normalization are fully implemented for AWS CloudTrail.
-Detection (Phase 2) and routing (Phase 3) are stubbed and ready to build.
+**Current status: Phase 2 complete.**
+Ingestion, OCSF normalization, and YAML-based detection are fully implemented
+for AWS CloudTrail. Routing (Phase 3) is stubbed and ready to build.
 
 ---
 
@@ -68,14 +68,14 @@ Log Events (local JSON)
          │  normalizer/sources/<source>.py    (future sources)
          ▼
  ┌───────────────┐
- │   Detection   │  detection/engine.py  [Phase 2]
+ │   Detection   │  detection/engine.py
  │    Engine     │  Evaluates OCSF events against YAML-defined rules,
  │               │  annotates matches with rule metadata and MITRE tags
  └───────┬───────┘
          │
          ▼
  ┌───────────────┐
- │    Router     │  router/output.py  [Phase 3]
+ │    Router     │  router/output.py  [Phase 3 — stub]
  │    output     │  Sends events to stdout, NDJSON file, or webhook
  └───────────────┘
 ```
@@ -97,9 +97,9 @@ ocsf-pipeline/
 │       └── cloudtrail.py           # CloudTrail → OCSF field mapping
 ├── detection/
 │   ├── __init__.py
-│   ├── engine.py                   # Rule evaluation engine (Phase 2)
+│   ├── engine.py                   # Rule evaluation engine
 │   └── rules/
-│       └── sample_rules.yaml       # YAML detection rules (Phase 2)
+│       └── sample_rules.yaml       # YAML detection rules
 ├── router/
 │   ├── __init__.py
 │   └── output.py                   # Output destinations (Phase 3)
@@ -209,18 +209,20 @@ Derived from the prefix of `eventName`:
 
 ## Quick Start
 
-No external dependencies are required for Phase 1. Python 3.10+ is sufficient.
+**Dependencies:** Python 3.10+ and `pyyaml` (`pip install pyyaml`).
 
 **Clone and run:**
 
 ```bash
 git clone <repo-url>
 cd ocsf-pipeline
+pip install -r requirements.txt
 python3 main.py
 ```
 
-This reads `sample_logs/sample_cloudtrail.json` and prints all 5 events as
-OCSF-normalized JSON to stdout.
+This reads `sample_logs/sample_cloudtrail.json`, normalizes all 5 events to
+OCSF, evaluates the detection rules, and prints each event as JSON to stdout.
+Events that trigger rules include a `detections` field with rule metadata.
 
 ---
 
@@ -255,6 +257,14 @@ python3 main.py path/to/events.json --source-type cloudtrail
 `--source-type` defaults to `cloudtrail`. As new sources are added, their
 registered names will be valid values here.
 
+### Use a custom rules file
+
+```bash
+python3 main.py --rules path/to/rules.yaml
+```
+
+`--rules` defaults to `detection/rules/sample_rules.yaml`.
+
 ### Filter output with `jq`
 
 Pretty-print only Authentication events:
@@ -279,6 +289,18 @@ Show all Medium-severity events:
 
 ```bash
 python3 main.py | jq 'select(.severity == "Medium")'
+```
+
+Show only events that triggered a detection rule:
+
+```bash
+python3 main.py | jq 'select(.detections | length > 0)'
+```
+
+Show rule ID, severity, and actor for each alert:
+
+```bash
+python3 main.py | jq 'select(.detections | length > 0) | {actor: .actor.user.name, detections: .detections}'
 ```
 
 Save normalized output to a file:
@@ -322,11 +344,11 @@ repositories.
 ## Detection Rules
 
 Detection rules are defined in YAML and stored in `detection/rules/`. The
-rule engine (Phase 2) evaluates normalized OCSF fields, so rules are
-source-agnostic — the same rule works regardless of whether the event came
-from CloudTrail, a CSPM tool, or any other OCSF producer.
+engine evaluates normalized OCSF fields, so rules are source-agnostic — the
+same rule works regardless of whether the event came from CloudTrail, a CSPM
+tool, or any other OCSF producer.
 
-**Planned rule schema:**
+**Rule schema:**
 
 ```yaml
 - id: CT-001
@@ -346,12 +368,17 @@ from CloudTrail, a CSPM tool, or any other OCSF producer.
 
 Rules use dot-notation field paths into the normalized OCSF event. Conditions
 within a rule are AND-logic; multiple rules are evaluated independently (OR).
+Omitting `ocsf_class` applies the rule to all event classes.
 
-See `detection/rules/sample_rules.yaml` for the full planned rule set including
-rules for:
-- Root account login
-- Console login without MFA
-- CloudTrail logging disabled
+**Supported operators:** `eq`, `neq`, `contains`, `startswith`, `in`, `exists`
+
+**Match output:** triggered rules are attached to the event as a `detections`
+list, each entry containing `rule_id`, `rule_name`, `severity`, and `tags`.
+
+`detection/rules/sample_rules.yaml` includes three active rules:
+- **CT-001** (High) — Root account console login
+- **CT-002** (Medium) — Console login without MFA
+- **CT-003** (High) — CloudTrail logging disabled
 
 ---
 
@@ -380,11 +407,11 @@ rules for:
 - Synthetic sample logs covering 5 high-signal event types
 - Severity and status mapping
 
-### Phase 2 — Detection Engine (planned)
+### Phase 2 — Detection Engine ✅
 - YAML rule loader (`pyyaml`)
 - OCSF field path evaluation with dot-notation
 - Supported operators: `eq`, `neq`, `contains`, `startswith`, `in`, `exists`
-- Rule match annotations attached to output events
+- Rule match annotations attached to output events as `detections`
 - MITRE ATT&CK tagging
 
 ### Phase 3 — Routing & Infrastructure (planned)

@@ -1,7 +1,6 @@
-# Phase 1 — stdlib only, no external deps required yet
-#
-# Planned additions:
-#   pyyaml       — parse YAML detection rules (Phase 2)
-#   requests     — webhook routing (Phase 3)
-#   boto3        — S3 ingestion (Phase 3)
-#   pytest       — unit tests
+pyyaml  # parse YAML detection rules (Phase 2)
+pytest  # unit tests
+
+# Planned additions (Phase 3):
+#   requests  — webhook routing
+#   boto3     — S3 ingestion
