@@ -32,12 +32,12 @@ if __name__ == "__main__":
         "source",
         nargs="?",
         default=DEFAULT_SOURCE,
-        help="Path to a JSON log file or directory (default: sample_logs/sample_cloudtrail.json)",
+        help=f"Path to a JSON log file or directory (default: {DEFAULT_SOURCE})",
     )
     parser.add_argument(
         "--source-type",
         default=DEFAULT_SOURCE_TYPE,
-        help="Log source format (default: cloudtrail)",
+        help=f"Log source format (default: {DEFAULT_SOURCE_TYPE})",
     )
     parser.add_argument(
         "--rules",
